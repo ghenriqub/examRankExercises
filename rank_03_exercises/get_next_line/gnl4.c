@@ -1,0 +1,121 @@
+#include <unistd.h>
+#include <stdlib.h>
+#include <fcntl.h>
+
+#ifndef BUFFER_SIZE
+# define BUFFER_SIZE 42
+#endif
+
+int	strlen_c(char *str, char c)
+{
+	int	i = 0;
+
+	if (!str)
+		return (NULL);
+	while (*str && (*str != c))
+		i++;
+	return (i);
+}
+
+int	have_nl(char *str)
+{
+	while (*str)
+	{
+		if (*str == '\n')
+			return (1);
+		str++;
+	}
+	return (0);
+}
+
+char	*ft_strncpy(char *dst, char *src, int n)
+{
+	int	i = 0;
+
+	while (src[i] && i < n)
+	{
+		dst[i] = src[i];
+		i++;
+	}
+	dst[i] = '\0';
+	return (dst);
+}
+
+char	*ft_strjoin(char *s1, char *s2)
+{
+	int i = strlen_c(s1, '\0');
+	int j = strlen_c(s2, '\0');
+	int	size = i + j + 1;
+
+	if (!s1 && !s2)
+		return (NULL);
+	char *merge = malloc(sizeof(char) * size);
+	if (!merge)
+		return (NULL);
+	if (s1)
+		ft_strncpy(merge, s1, i);
+	ft_strncpy(merge + i, s2, j);
+	free(s1);
+	return (merge);
+}
+
+char	*get_keep(char *buffer)
+{
+	int	i = strlen_c(buffer, '\0');
+	int	j = strlen_c(buffer, '\n');
+	int	size = i - j + 1;
+
+	if (!buffer[j])
+	{
+		free (buffer);
+		return (NULL);
+	}
+	char *keep = malloc(sizeof(char) * size);
+	if (!size)
+		return (NULL);
+	j++;
+	ft_strncpy(keep, buffer + j, size);
+	free (buffer);
+	return (keep);
+}
+
+char	*get_line(char *buffer)
+{
+	int	j = strlen_c(buffer, '\n');
+
+	if (buffer[j] == '\n')
+		j++;
+	char *line = malloc(sizeof(char) * (j + 1));
+	if (!line)
+		return (NULL);
+	ft_strncpy(line, buffer, j);
+	return (line);
+}
+
+char	*get_next_line (int fd)
+{
+	static char	*buffer;
+	char		*line;
+	char		str[BUFFER_SIZE + 1];
+
+	if (fd < 0 || BUFFER_SIZE <= 0)
+		return (NULL);
+	str[0] = '\0';
+	int	bytes = 1;
+	while (!have_nl(str) && bytes != 0)
+	{
+		bytes = read(fd, str, BUFFER_SIZE);
+		if (bytes == -1)
+			return (NULL);
+		str[bytes] = '\0';
+		buffer = ft_strjoin(buffer, str);
+	}
+	line = get_line(buffer);
+	buffer = get_keep(buffer);
+	if (!line[0])
+	{
+		free(line);
+		return (NULL);
+	}
+	return (line);
+}
