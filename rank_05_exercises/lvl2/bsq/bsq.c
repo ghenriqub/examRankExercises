@@ -1,107 +1,95 @@
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <stdlib.h>#include <sys/types.h>
+typedef struct s_bsq {
+	int		lines;
+	int		width;
+	char	empt;
+	char	obs;
+	char	full;
+	char	**map;
+} t_bsq;
 
-typedef struct {
-	int		lines, width;
-	char	empt, obs, full;
-	char**	map;
-} BSQ;
-
-int		min(int a, int b, int c) {
-	if (b < a) a = b;
-	if (c < a) a = c;
-	return a;
+int	min3(int a, int b, int c)
+{
+	int	m = a;
+	if (b < m)
+		m = b;
+	if (c < m)
+		m = c;
+	return (m);
 }
 
-void	free_map(BSQ *b) {
-	for (int i = 0; i < b->lines; i++)
-		free(b->map[i]);
-	free(b->map);
+int	parse(t_bsq *b, FILE *f)
+{
+
 }
 
-void	solve_bsq(BSQ *b) {
-	int	**board = malloc((b->lines * sizeof(int*)));
-	int	max = 0, mx = 0, my = 0;
-	for (int i = 0; i < b->lines; i++) {
-		board[i] = calloc(b->width, sizeof(int));
-		for (int j = 0; j < b->width; j++) {
-			if (b->map[i][j] == b->obs)
-				board[i][j] = 1;
+void	solve(t_bsq *b)
+{
+	int	**d = calloc(b->row, sizeof(int *));
+	int	best = 0, bi = 0, bj = 0;
+
+	for (int i = 0; i < b->row; i++)
+	{
+		d[i] = calloc(b->col, sizeof(int));
+		for (int j = 0; j < b->col; j++)
+		{
+			if (b->map[i][j] == b->obst)
+				d[i][j] = 0;
 			else if (i == 0 || j == 0)
-				board[i][j] = 1;
+				d[i][j] = 1;
 			else
-				board[i][j] = min(board[i-1][j], board[i][j-1], board[i-1][j-1] + 1);
-			if (board[i][j] > max) {
-				max = board[i][j];
-				mx = j;
-				my = i;
+				d[i][j] = 1 + min3(d[i-1][j], d[i][j-1], d[i-1][j-1]);
+			if (d[i][j] > best)
+			{
+				best = d[i][j];
+				bi = i;
+				bj = j;
 			}
 		}
 	}
-	for (int i = my - max + 1; i <= my; i++)
-		for (int j = mx - max + 1; j <= mx; j++)
+	for (int i = bi - best + 1; i <= bi; i++)
+		for (int j = bj - best + 1; j <= bj; j++)
 			b->map[i][j] = b->full;
-	for (int i = 0; i < b->lines; i++) {
-		free(board[i]);
-	}
-	free(board);
+	for (int i = 0; i < b->row; i++)
+		free(d[i]);
+	free(d);
 }
 
-int		parse(BSQ *b, FILE *f) {
-	int ret = fscanf(f, "%d%c%c%c\n", &b->lines, &b->empt, &b->obs, &b->full);
-	if (ret != 4 || b->lines <= 0)
-		return 0;
-	if (b->empt == b->obs || b->empt == b->full || b->obs == b->full)
-		return 0;
-	b->map = malloc(b->lines * sizeof(char*));
-	for (int i = 0; i < b->lines; i++) {
-		char*	line = NULL;
-		size_t	cap = 0;
-		ssize_t	len = getline(&line, &cap, f);
-		if (len <= 0) {
-			free(line);
-			b->lines = i;
-			free_map(b);
-			return 0;
-		}
-		if (line[len - 1] == '\n')
-			line[--len] = '\0';
-		if (i == 0)
-			b->width = len;
-		else if (len != b->width) {
-			free (line);
-			b->lines = i;
-			free_map(b);
-			return 0;
-		}
-		b->map[i] = line;
-	}
-	return 1;
-}
+void	run(FILE *f)
+{
+	t_bsq	b = {0};
 
-void	start(FILE *f) {
-	BSQ b = {0};
-	if (!parse(&b, f))
-		return (void)fprintf(stderr, "Error: invalid map\n");
-	solve_bsq(&b);
-	for (int i = 0; i < b.lines; i++) {
-		fputs(b.map[i], stdout);
-		fputs("\n", stdout);
+	if (parse(&b, f))
+	{
+		solve(&b);
+		for (int i = 0; i < b.row; i++)
+			printf("%s\n", b.map[i]);
 	}
-	free_map(&b);
-}
-
-int		main(int ac, char **av) {
-	FILE	*f;
-	if (ac == 2)
-		f = fopen(av[1], "r");
 	else
-		f = stdin;
-	if (!f)
-		return (fprintf(stderr, "Error opening the file\n"), 1);
-	start(f);
-	if (ac == 2)
-		fclose(f);
-	return 0;
+		printf("Error: invalid map\n");
+	if (b.map)
+		for (int i = 0; i < b.row; i++)
+			free(b.map[i]);
+	free(b.map);
+}
+
+int	main(int ac, char **av)
+{
+	if (ac < 2)
+		return (run(stdin), 0);
+	for (int i = 1; i < ac; i++)
+	{
+		FILE	*f = fopen(av[i], "r");
+		if (!f)
+			printf("Error: cannot open file\n");
+		else
+		{
+			run(f);
+			fclose(f);
+		}
+		if (i != ac - 1)
+			printf("\n");
+	}
+	return (0);
 }
