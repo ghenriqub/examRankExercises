@@ -6,7 +6,7 @@
 # include <string.h>
 
 typedef struct {
-    int     lns, cols;
+    int     lines, cols;
     char    empt, obst, full;
     char    **map;
 } BSQ;

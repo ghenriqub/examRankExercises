@@ -1,4 +1,13 @@
-#include "bsq.h"
+#include <stdio.h>
+#include <stdlib.h>#include <sys/types.h>
+typedef struct s_bsq {
+	int		lines;
+	int		width;
+	char	empt;
+	char	obs;
+	char	full;
+	char	**map;
+} t_bsq;
 
 int	min3(int a, int b, int c)
 {
